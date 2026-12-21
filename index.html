@@ -837,6 +837,9 @@ $('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(ART.rock('ready')
   .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('0 0 200 200', '0 3 202 202').replaceAll('var(--ink)', '#1d1140'));
 
 $('youFace').innerHTML = ART.star('ready'); $('botFace').innerHTML = ART.robot('ready');
+// Save a copy of the game for playing offline (only works from a web address, not a double-clicked file)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 showStats(); setGame(GAMES[stats.game] ? stats.game : 'rock');
 })();
 </script>
