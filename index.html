@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rock Paper Scissors Showdown</title>
+<link rel="icon" id="favicon" type="image/svg+xml" href="data:,">
+<style>
+/* ---------- COLOURS: change these to give the game a new look! ---------- */
+:root {
+  --ink: #1d1140;
+  --sun: #ffd21f;
+  --sun-deep: #ffb800;
+  --you: #ff3d7f;
+  --you-light: #ff6b9d;
+  --bot: #1f8bff;
+  --bot-light: #4fa8ff;
+  --rock: #ff8a1f;
+  --paper: #12c2a0;
+  --scissors: #a45cff;
+  --white: #fffdf5;
+  --drill: #25c3e6;
+  --bee: #8fd62b;
+  --librarian: #ff9ecb;
+  --go: #12c2a0;            /* Play again button */
+  --pill: #ffe14d;
+  --shoot: #ff3d3d;
+  --ribbon-you: #ffe14d;
+  --ribbon-bot: #a9d4ff;
+  --box: #ffd21f; --box-side: #ff9d1f; --box-lid: #ff5a3c; --box-bow: #35e0ff;
+  --robo-ears: #ffd21f; --robo-light: #ff3d3d; --robo-screen: #d6f4ff;
+  --gold: #ffe14d; --gold-dark: #ffb800; --trophy-base: #a45cff; --gem: #ff3d7f; --gem2: #35e0ff;
+  --win-a: #ffd21f; --win-b: #ff9d1f; --letter-1: #ff3d7f; --letter-2: #35e0ff; --letter-3: #b7ff3c;
+  --lose-top: #262452; --lose-mid: #4a5a92; --lose-floor: #37407a; --lose-letters: #a9c6ff;
+  --cloud: #8d95b5; --cloud-shine: #c9d0e8;
+  --comic: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+  --round: "Arial Rounded MT Bold", ui-rounded, "Trebuchet MS", Verdana, sans-serif;
+}
+/* The colours for Drill, Bee, Librarian */
+:root[data-game="drill"] {
+  --ink: #3a0f14;
+  --you: #1fa34a; --you-light: #45bd6b;
+  --bot: #d9331f; --bot-light: #ec5a45;
+  --white: #f6fff2;
+  --go: #8fd62b;
+  --pill: #a5f0ff;
+  --shoot: #ff5fae;
+  --ribbon-you: #c5f7a0;
+  --ribbon-bot: #ffc0b3;
+  --box: #ff9ecb; --box-side: #ef6aa8; --box-lid: #25c3e6; --box-bow: #b9f24a;
+  --robo-ears: #b9f24a; --robo-light: #25c3e6; --robo-screen: #ffe6df;
+  --gold: #a5f0ff; --gold-dark: #25c3e6; --trophy-base: #1fa34a; --gem: #d9331f; --gem2: #b9f24a;
+  --win-a: #b9f24a; --win-b: #7ccc2a; --letter-1: #d9331f; --letter-2: #25c3e6; --letter-3: #ff9ecb;
+  --lose-top: #3d0f1a; --lose-mid: #96404a; --lose-floor: #5f1c28; --lose-letters: #ffb9ab;
+  --cloud: #b58d92; --cloud-shine: #ecd0d3;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--round);
+  color: var(--ink);
+  background: radial-gradient(circle, var(--sun-deep) 24%, transparent 26%) 0 0 / 22px 22px, var(--sun);
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 5px solid var(--white); outline-offset: 3px; box-shadow: 0 0 0 11px var(--ink) !important; }
+svg { display: block; overflow: visible; }
+
+/* ---------- PAGE LAYOUT ---------- */
+#game {
+  max-width: 1100px; min-height: 100vh; min-height: 100dvh;
+  margin: 0 auto; padding: 12px clamp(12px, 2vw, 24px) 14px;
+  display: grid; grid-template-rows: auto minmax(300px, 1fr) auto auto; gap: 12px;
+}
+.comic { font-family: var(--comic); font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
+
+/* ---------- SCOREBOARD ---------- */
+.board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.team { display: flex; align-items: center; gap: 10px; }
+.team.bot { flex-direction: row-reverse; }
+.team .face { width: clamp(44px, 7vw, 66px); flex: none; }
+.team .name { font-size: clamp(20px, 3.4vw, 34px); line-height: 1; }
+.pips { display: flex; gap: 5px; margin-top: 4px; }
+.team.bot .pips { flex-direction: row-reverse; }
+.pip { width: clamp(24px, 3.4vw, 34px); }
+.pip polygon { fill: var(--white); stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; transition: fill .2s; }
+.pip.on polygon { fill: var(--c); }
+.pip.on { animation: pip .6s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes pip { 0% { transform: scale(0) rotate(-180deg); } }
+.logo { text-align: center; line-height: .95; font-size: clamp(20px, 3.8vw, 42px); transform: rotate(-2deg); }
+.logo small { display: block; font-size: .55em; margin-top: 6px; }
+
+/* ---------- HELP BUTTON AND TRIANGLE ---------- */
+.title { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.8vw, 20px); }
+#help, #swap {
+  flex: none; width: clamp(44px, 5.6vw, 62px); aspect-ratio: 1; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  font-size: clamp(28px, 3.8vw, 42px); line-height: 1; letter-spacing: 0; color: var(--white); background: var(--you);
+  border: 5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); transition: transform .12s, box-shadow .12s;
+}
+#swap { background: var(--pill); }
+#swap svg { width: 96%; }
+#swap[aria-disabled=true] { opacity: .5; cursor: default; }
+#help:hover, #swap:not([aria-disabled=true]):hover { transform: translateY(-3px) rotate(10deg); box-shadow: 0 8px 0 var(--ink); }
+#help:active, #swap:not([aria-disabled=true]):active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+#rules {
+  margin: auto; width: min(94vw, 620px, 88vh); max-height: 96vh; padding: 16px clamp(12px, 3vw, 26px) 22px; text-align: center;
+  color: var(--ink); background: var(--white); border: 6px solid var(--ink); border-radius: 28px;
+}
+#rules[open] { animation: pop .4s cubic-bezier(.2, 1.5, .4, 1); }
+#rules::backdrop { background: color-mix(in srgb, var(--ink) 75%, transparent); }
+#rules h2 { font-size: clamp(28px, 6vw, 46px); line-height: 1.1; font-weight: 400; margin-bottom: 8px; }
+#rules .again { font-size: clamp(22px, 4vw, 32px); margin-top: 12px; }
+#rules text { font-family: var(--comic); text-transform: uppercase; letter-spacing: .03em; text-anchor: middle; fill: var(--ink); stroke: none; }
+
+/* ---------- ARENA ---------- */
+.arena {
+  position: relative; isolation: isolate; overflow: hidden;
+  border: 6px solid var(--ink); border-radius: 26px;
+  display: grid; grid-template-rows: 1fr auto; background: var(--bot);
+}
+.half { position: absolute; inset: 0; overflow: hidden; z-index: -1; }
+.half.you { background: var(--you); clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%); }
+.half::before {
+  content: ""; position: absolute; width: 220vmax; height: 220vmax; top: 45%;
+  background: repeating-conic-gradient(var(--ray) 0 10deg, transparent 10deg 20deg);
+  translate: -50% -50%; animation: spin 50s linear infinite;
+}
+.half.you::before { left: 25%; --ray: var(--you-light); }
+.half.bot::before { left: 75%; --ray: var(--bot-light); animation-direction: reverse; }
+.fast .half::before { animation-duration: 7s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.lightning { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+
+.ring { display: grid; grid-template-columns: 1fr 1fr; align-items: center; position: relative; min-height: 0; }
+.side { display: grid; place-items: center; position: relative; }
+.fighter { width: min(33vw, 28vh, 290px); aspect-ratio: 1; position: relative; margin-top: 5vh; }
+.fighter .body { position: absolute; inset: 0; transform-origin: 50% 92%; }
+.fighter .idle { animation: bob 1.6s ease-in-out infinite; transform-origin: 50% 92%; }
+.side.bot .idle { animation-delay: -.8s; }
+@keyframes bob { 50% { transform: translateY(-5%) scale(1.03, .98); } }
+.fighter .hop { animation: hop .55s cubic-bezier(.3, 0, .4, 1); transform-origin: 50% 92%; }
+@keyframes hop {
+  0% { transform: scale(1.18, .78); } 45% { transform: translateY(-24%) rotate(var(--tilt, 7deg)) scale(.94, 1.1); }
+  80% { transform: scale(1.14, .84); } 100% { transform: none; }
+}
+.fighter .pop { animation: pop .45s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes pop { 0% { transform: scale(.2) rotate(-25deg); } }
+.shadow { position: absolute; left: 16%; right: 16%; bottom: 0; height: 9%; border-radius: 50%; background: var(--ink); opacity: .3; }
+.crown { position: absolute; width: 46%; left: 27%; top: -17%; z-index: 3; animation: crown .6s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes crown { 0% { transform: translateY(-180%) rotate(-40deg); opacity: 0; } }
+.lost-round .body { filter: grayscale(.65) brightness(.85); }
+.blade-l, .blade-r { transform-origin: 100px 104px; animation: snipL .8s ease-in-out infinite; }
+.blade-r { animation-name: snipR; }
+@keyframes snipL { 50% { transform: rotate(14deg); } }
+@keyframes snipR { 50% { transform: rotate(-14deg); } }
+
+.mirror > svg { transform: scaleX(-1); }
+.bit { transform-origin: 170px 80px; animation: drillSpin .3s steps(1) infinite; }
+@keyframes drillSpin { 50% { transform: scaleY(-1); } }
+.wing { transform-origin: 98px 74px; animation: flap .16s ease-in-out infinite alternate; }
+@keyframes flap { to { transform: rotate(-9deg) scaleY(.82); } }
+.orbit { transform-origin: 124px 50px; animation: orbit 1s ease-in-out infinite alternate; }
+@keyframes orbit { 0% { transform: translateX(-16px) rotate(-10deg); } 100% { transform: translateX(16px) rotate(10deg); } }
+.shiver { animation: shiver .11s linear infinite alternate; }
+@keyframes shiver { 0% { transform: translateX(-2%); } 100% { transform: translateX(2%); } }
+
+/* Swapping games: the new one grows out of the swap button */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: reveal .65s ease-in; mix-blend-mode: normal; }
+@keyframes reveal { 0% { clip-path: circle(0 at var(--sx, 50%) var(--sy, 5%)); } 100% { clip-path: circle(150vmax at var(--sx, 50%) var(--sy, 5%)); } }
+
+/* The big countdown burst */
+#boom { position: absolute; inset: 0; display: grid; place-items: center; z-index: 6; pointer-events: none; }
+.burst { position: relative; width: min(58vw, 38vh, 400px); aspect-ratio: 1; display: grid; place-items: center; animation: slam .55s cubic-bezier(.2, 1.5, .4, 1) both; }
+.burst svg { position: absolute; inset: 0; animation: spin 9s linear infinite; }
+.burst b { position: relative; text-align: center; line-height: .9; color: var(--white); -webkit-text-stroke: .1em var(--ink); paint-order: stroke fill; }
+.burst .num { display: block; font-size: min(26vw, 17vh, 180px); }
+.burst .word { display: block; font-size: min(10vw, 6.6vh, 68px); }
+.burst.small { width: min(44vw, 34vh, 290px); }
+.burst.small .word { font-size: min(9vw, 7vh, 58px); transform: rotate(-9deg); }
+@keyframes slam { 0% { transform: scale(2.6) rotate(20deg); opacity: 0; } 55% { opacity: 1; } }
+
+/* The "who won" ribbon */
+#ribbon {
+  background: var(--ink); color: var(--white); text-align: center; padding: 9px 14px 11px;
+  min-height: clamp(70px, 11vh, 98px); display: grid; align-content: center; gap: 2px; transition: background .2s;
+}
+#ribbon strong { font-size: clamp(25px, 5vw, 46px); line-height: 1.05; }
+#ribbon span { font-size: clamp(14px, 2vw, 19px); }
+#ribbon.you, #ribbon.bot, #ribbon.tie { border-top: 6px solid var(--ink); color: var(--ink); }
+#ribbon.you { background: var(--ribbon-you); }
+#ribbon.bot { background: var(--ribbon-bot); }
+#ribbon.tie { background: var(--white); }
+#ribbon.flip { animation: ribbon .5s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes ribbon { 0% { transform: scale(.6, 0); } }
+
+/* ---------- PICK BUTTONS ---------- */
+.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 1.8vw, 20px); }
+.pick {
+  background: var(--c); border: 6px solid var(--ink); border-radius: 24px; padding: 8px 8px 10px;
+  display: grid; justify-items: center; align-content: center; box-shadow: 0 8px 0 var(--ink); margin-bottom: 8px;
+  transition: transform .12s, box-shadow .12s, opacity .2s, filter .2s;
+}
+.pick .art { width: min(22vw, 17vh, 150px); transition: transform .25s cubic-bezier(.2, 1.8, .4, 1); }
+.pick .label { font-size: clamp(20px, 3.6vw, 36px); line-height: 1.1; color: var(--white); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
+.pick .hint { font-size: clamp(12px, 1.6vw, 16px); }
+@media (hover: hover) {
+  .pick:not([aria-disabled=true]):hover { transform: translateY(-5px); box-shadow: 0 13px 0 var(--ink); }
+  .pick:not([aria-disabled=true]):hover .art { transform: scale(1.14) rotate(-6deg); }
+}
+.pick:not([aria-disabled=true]):active { transform: translateY(7px); box-shadow: 0 1px 0 var(--ink); }
+.pick[aria-disabled=true] { cursor: default; opacity: .5; filter: saturate(.5); }
+.pick.chosen { opacity: 1 !important; filter: none !important; transform: translateY(6px); box-shadow: 0 2px 0 var(--ink); }
+
+/* ---------- STATS ---------- */
+.stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; font-size: 16px; }
+.stats b { font-size: 1.3em; font-variant-numeric: tabular-nums; }
+.meter { width: 150px; height: 20px; border: 4px solid var(--ink); border-radius: 99px; background: var(--white); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--you); width: 0; transition: width .8s cubic-bezier(.2, 1, .3, 1); }
+.mini { background: var(--white); border: 3px solid var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 14px; }
+.mini:hover { background: var(--ink); color: var(--white); }
+
+.credit { text-transform: none; flex-basis: 100%; text-align: center; font-size: 20px; line-height: 1.2; }
+
+/* ---------- BIG FINISH ---------- */
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+#finale { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow: hidden auto; padding: 20px; animation: fade .3s; }
+#finale[hidden] { display: none; }
+@keyframes fade { 0% { opacity: 0; } }
+#finale .sky { position: fixed; inset: 0; overflow: hidden; }
+#finale.win .sky { background: var(--you); }
+#finale.win .sky::before {
+  content: ""; position: absolute; left: 50%; top: 45%; width: 250vmax; height: 250vmax; translate: -50% -50%;
+  background: repeating-conic-gradient(var(--win-a) 0 12deg, var(--win-b) 12deg 24deg); animation: spin 24s linear infinite;
+}
+#finale.lose .sky { background: linear-gradient(var(--lose-top), var(--lose-mid) 75%, var(--lose-floor) 75%); }
+.show { position: relative; display: grid; justify-items: center; gap: clamp(8px, 1.8vh, 18px); text-align: center; }
+.show h2 { font-size: clamp(62px, min(17vw, 21vh), 190px); line-height: 1; white-space: nowrap; }
+.show h2 span { display: inline-block; color: var(--white); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; }
+.win h2 span { animation: letterIn .6s cubic-bezier(.2, 1.7, .4, 1) backwards, wave 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms), calc(700ms + var(--i) * 90ms); }
+.win h2 span:nth-child(3n+1) { color: var(--letter-1); } .win h2 span:nth-child(3n+2) { color: var(--letter-2); } .win h2 span:nth-child(3n) { color: var(--letter-3); }
+@keyframes letterIn { 0% { transform: translateY(-110vh) rotate(50deg); } }
+@keyframes wave { 50% { transform: translateY(-13%) rotate(4deg); } }
+.lose h2 span { color: var(--lose-letters); animation: droop 1.1s cubic-bezier(.5, 0, .7, 1) both; animation-delay: calc(300ms + var(--i) * 130ms); transform-origin: 10% 90%; }
+@keyframes droop { 0% { transform: none; } 65% { transform: translateY(9%) rotate(calc(var(--r) * 1.7)); } 100% { transform: translateY(6%) rotate(var(--r)); } }
+.cast { display: flex; align-items: flex-end; justify-content: center; gap: clamp(10px, 4vw, 50px); }
+.cast > div { width: min(29vw, 29vh, 250px); position: relative; }
+.win .hero { animation: jump .8s cubic-bezier(.3, 0, .5, 1) infinite; transform-origin: bottom; }
+.win .prize { animation: jump .8s cubic-bezier(.3, 0, .5, 1) -.4s infinite; transform-origin: bottom; }
+@keyframes jump { 0%, 100% { transform: scale(1.12, .86); } 50% { transform: translateY(-20%) scale(.95, 1.07) rotate(5deg); } }
+.lose .hero { animation: sob .9s ease-in-out infinite; transform-origin: bottom; }
+@keyframes sob { 50% { transform: scale(1.05, .92); } }
+.lose .cloud { position: absolute; width: 118%; left: -9%; bottom: 88%; animation: drift 3s ease-in-out infinite; }
+@keyframes drift { 50% { transform: translateX(6%); } }
+.lose .cast { margin-top: min(11vh, 90px); }
+.lose .prize { animation: dance .7s ease-in-out infinite; transform-origin: bottom; }
+@keyframes dance { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(11deg) translateY(-7%); } }
+.card { background: var(--white); border: 5px solid var(--ink); border-radius: 22px; padding: 12px 26px; font-size: clamp(16px, 2.4vw, 22px); line-height: 1.4; }
+.card b { font-size: 1.25em; }
+.again { font-size: clamp(28px, 5vw, 46px); background: var(--go); color: var(--ink); border: 6px solid var(--ink); border-radius: 99px; padding: 8px 42px 10px; box-shadow: 0 8px 0 var(--ink); transition: transform .12s, box-shadow .12s; margin-bottom: 10px; }
+.again:hover { transform: translateY(-3px); box-shadow: 0 11px 0 var(--ink); }
+.again:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--ink); }
+
+@media (max-width: 560px) {
+  .logo { font-size: 17px; } .team { gap: 4px; } .team .face { width: 31px; } .title { gap: 6px; }
+  .board { gap: 6px; } #help, #swap { width: 40px; font-size: 25px; border-width: 4px; } .team .name { font-size: 18px; } .pip { width: 20px; } .pips { gap: 2px; } .pick { border-width: 5px; border-radius: 18px; }
+}
+/* Short, wide screens (small laptops): shrink a little so the credit still fits */
+@media (max-height: 800px) and (min-width: 700px) {
+  #game { gap: 8px; padding: 8px 20px; grid-template-rows: auto minmax(240px, 1fr) auto auto; }
+  .fighter { width: min(33vw, 26vh); margin-top: 4.5vh; }
+  .pick { padding: 4px 8px 6px; } .pick .art { width: 13vh; }
+  .stats { row-gap: 4px; }
+}
+@media (max-width: 365px) { .team .face { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<main id="game">
+  <header class="board">
+    <div class="team you" style="--c: var(--you)">
+      <div class="face" id="youFace"></div>
+      <div><div class="name comic">You</div><div class="pips" id="youPips" role="img"></div></div>
+    </div>
+    <div class="title">
+      <button id="swap" type="button"></button>
+      <h1 class="logo comic"><span id="gameName"></span><small id="roundLabel">Round 1 · Best of 3</small></h1>
+      <button id="help" class="comic" type="button" aria-label="What beats what?" aria-haspopup="dialog">?</button>
+    </div>
+    <div class="team bot" style="--c: var(--bot)">
+      <div class="face" id="botFace"></div>
+      <div><div class="name comic">Robo</div><div class="pips" id="botPips" role="img"></div></div>
+    </div>
+  </header>
+
+  <section class="arena" id="arena" aria-label="Arena">
+    <div class="half bot"></div>
+    <div class="half you"></div>
+    <svg class="lightning" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M56 0 L44 100" stroke="var(--ink)" stroke-width="14" vector-effect="non-scaling-stroke"/>
+      <path d="M56 0 L44 100" stroke="var(--white)" stroke-width="5" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="ring">
+      <div class="side you" id="youSide"><div class="fighter"></div></div>
+      <div class="side bot" id="botSide"><div class="fighter"></div></div>
+      <div id="boom" aria-hidden="true"></div>
+    </div>
+    <div id="ribbon" aria-live="polite"></div>
+  </section>
+
+  <section class="picks" id="picks" aria-label="Pick your fighter"></section>
+
+  <footer class="stats">
+    <span>Wins <b id="sWins">0</b></span>
+    <span>Losses <b id="sLosses">0</b></span>
+    <span>Win rate <b id="sRate">–</b></span>
+    <div class="meter" aria-hidden="true"><i id="sBar"></i></div>
+    <span>Best streak <b id="sBest">0</b></span>
+    <button class="mini" id="mute" type="button"></button>
+    <button class="mini" id="reset" type="button">Reset stats</button>
+    <p class="credit comic">Created by Lola &amp; Dad</p>
+  </footer>
+</main>
+
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <h2 class="comic" id="rulesTitle">What beats what?</h2>
+  <div id="triangle" role="img"></div>
+  <button class="again comic" type="button" id="rulesClose">Got it!</button>
+</dialog>
+<div id="finale" role="dialog" aria-modal="true" aria-labelledby="finaleTitle" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK = 'var(--ink)';
+
+/* ==================== THE RULES ==================== */
+const ROUNDS_TO_WIN = 2;            // best of three!
+const COUNTDOWN_SPEED = 820;        // milliseconds per beat. Smaller = faster
+const GAMES = {
+  rock: {
+    title: 'Rock Paper Scissors',
+    triangle: ['rock', 'scissors', 'paper'],     // top, right, left: each one beats the next
+    confetti: ['#ff3d7f', '#1f8bff', '#ffe14d', '#12c2a0', '#a45cff', '#ff8a1f', '#fffdf5'],
+    rain: '160,205,255',
+    moves: {
+      rock:     { name: 'Rock',     noun: 'rock',     beats: 'scissors', verb: 'crushes', how: 'Rock crushes scissors!', sound: 'CRUNCH!', beaten: 'dizzy' },
+      paper:    { name: 'Paper',    noun: 'paper',    beats: 'rock',     verb: 'wraps',   how: 'Paper wraps rock!',      sound: 'WRAP!',   beaten: 'dizzy' },
+      scissors: { name: 'Scissors', noun: 'scissors', beats: 'paper',    verb: 'cuts',    how: 'Scissors cuts paper!',   sound: 'SNIP!',   beaten: 'dizzy', crown: [-22, 27] }
+    }
+  },
+  drill: {
+    title: 'Drill Bee Librarian',
+    triangle: ['drill', 'bee', 'librarian'],
+    confetti: ['#1fa34a', '#d9331f', '#25c3e6', '#b9f24a', '#ff9ecb', '#f6fff2', '#3a0f14'],
+    rain: '255,200,195',
+    mirror: true,                                // Robo's fighters turn round to face you
+    moves: {
+      drill:     { name: 'Drill',     noun: 'the drill',     beats: 'bee',       verb: 'makes dizzy', how: 'The drill makes the bee dizzy!',       sound: 'WHIRRR!', beaten: 'off',    crown: [-15, 15] },
+      bee:       { name: 'Bee',       noun: 'the bee',       beats: 'librarian', verb: 'scares',      how: 'The bee scares the librarian!',        sound: 'BZZZZ!',  beaten: 'dizzy',  crown: [-7, 39] },
+      librarian: { name: 'Librarian', noun: 'the librarian', beats: 'drill',     verb: 'unplugs',     how: 'The librarian pulls out the plug!',    sound: 'POP!',    beaten: 'scared', crown: [-21, 27] }
+    }
+  }
+};
+let game, MOVES, KINDS;             // filled in by setGame()
+
+/* ==================== ARTWORK ==================== */
+const spikes = (n, R, r, c = 100, turn = -90) => Array.from({ length: n * 2 }, (_, i) => {
+  const a = (turn + i * 180 / n) * Math.PI / 180, d = i % 2 ? r : R;
+  return (c + d * Math.cos(a)).toFixed(1) + ',' + (c + d * Math.sin(a)).toFixed(1);
+}).join(' ');
+const svg = (inner, box = '0 0 200 200') =>
+  `<svg viewBox="${box}" aria-hidden="true" stroke="${INK}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="none">${inner}</svg>`;
+
+// Moods: ready, happy, sad, dizzy, scared, off
+function face(mood, { lx = 78, rx = 122, y = 92, r = 15, mx = 100, my = 124, look } = {}) {
+  const both = f => f(lx, -1) + f(rx, 1);
+  const open = (dy = 0) => both((x, s) => { const px = x + (look ?? -3 * s); return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke-width="5"/><circle cx="${px}" cy="${y + 2 + dy}" r="${r * .52}" fill="${INK}" stroke="none"/><circle cx="${px + 3}" cy="${y - 2 + dy}" r="${r * .2}" fill="#fff" stroke="none"/>`; });
+  if (mood === 'scared') return both((x, s) => `<circle cx="${x}" cy="${y}" r="${r + 3}" fill="#fff" stroke-width="5"/><circle cx="${x}" cy="${y}" r="4" fill="${INK}" stroke="none"/><path d="M${x - s * 10} ${y - r - 18} L${x + s * 10} ${y - r - 10}" stroke-width="6"/>`) +
+    `<ellipse cx="${mx}" cy="${my + 8}" rx="15" ry="13" fill="#7a1230" stroke-width="5"/>`;
+  if (mood === 'off') return both(x => `<path d="M${x - 10} ${y} Q${x} ${y + 9} ${x + 10} ${y}"/>`) + `<path d="M${mx - 9} ${my + 5} H${mx + 9}" stroke-width="6"/>`;
+  if (mood === 'happy') return both(x => `<path d="M${x - r} ${y + 5} Q${x} ${y - r * 1.5} ${x + r} ${y + 5}"/>`) +
+    `<path d="M${mx - 20} ${my - 5} Q${mx} ${my - 1} ${mx + 20} ${my - 5} Q${mx + 17} ${my + 20} ${mx} ${my + 20} Q${mx - 17} ${my + 20} ${mx - 20} ${my - 5}Z" fill="#7a1230" stroke-width="5"/><path d="M${mx - 9} ${my + 15} Q${mx} ${my + 5} ${mx + 9} ${my + 15}" fill="#ff6b8a" stroke="none"/>`;
+  if (mood === 'dizzy') return both(x => `<path d="M${x - 10} ${y - 10} L${x + 10} ${y + 10} M${x + 10} ${y - 10} L${x - 10} ${y + 10}"/>`) +
+    `<path d="M${mx - 20} ${my + 5} q7 -11 13 0 t13 0 t13 0" stroke-width="6"/>`;
+  if (mood === 'sad') return open(4) + both((x, s) => `<path d="M${x - s * 12} ${y - r - 13} L${x + s * 12} ${y - r - 4}" stroke-width="6"/>`) +
+    `<path d="M${mx - 15} ${my + 11} Q${mx} ${my - 9} ${mx + 15} ${my + 11}"/>` +
+    both((x, s) => `<path d="M${x + s * 7} ${y + r} q-9 14 0 18 q9 -4 0 -18Z" fill="#5cc8ff" stroke-width="3"/>`);
+  return open() + both((x, s) => `<path d="M${x - s * 11} ${y - r - 3} L${x + s * 13} ${y - r - 12}" stroke-width="7"/>`) +
+    `<path d="M${mx - 16} ${my} Q${mx + 3} ${my + 15} ${mx + 18} ${my - 5}"/>`;
+}
+const ART = {
+  rock: m => svg(`
+    <path d="M74 160 v22 h-14 M126 160 v22 h14"/>
+    <path d="M36 112 Q8 118 14 92 M168 112 Q194 118 188 92"/>
+    <circle cx="14" cy="88" r="11" fill="#8d95b5"/><circle cx="188" cy="88" r="11" fill="#8d95b5"/>
+    <path d="M50 58 L86 26 L136 32 L170 74 L172 126 L142 164 L62 166 L28 128 L32 84Z" fill="#aab2cf"/>
+    <path d="M142 164 L62 166 L28 128 L60 146 L132 142 L172 126Z" fill="#7d85a8" stroke="none"/>
+    <path d="M54 62 L87 34 L112 37 L78 60Z" fill="#dfe4f5" stroke="none"/>
+    <path d="M136 32 L126 52 L144 62 M40 110 l10 8" stroke-width="5"/>
+    <path d="M50 58 L86 26 L136 32 L170 74 L172 126 L142 164 L62 166 L28 128 L32 84Z"/>${face(m)}`),
+  paper: m => svg(`
+    <path d="M78 164 v20 h-14 M122 162 v22 h14"/>
+    <path d="M44 108 Q18 104 16 78 M156 108 Q184 104 184 78"/>
+    <circle cx="16" cy="74" r="10" fill="#fff"/><circle cx="184" cy="74" r="10" fill="#fff"/>
+    <path d="M44 24 L128 20 L160 52 L156 168 Q130 154 104 166 T46 166Z" fill="#fffdf5"/>
+    <path d="M62 44 H112 M58 150 H140 M140 72 h8" stroke="#8fd0ff" stroke-width="5"/>
+    <path d="M58 26 L59 163" stroke="#ff9db8" stroke-width="4"/>
+    <path d="M128 20 L128 52 L160 52Z" fill="#cfe6f5"/>${face(m)}`),
+  scissors: m => svg(`
+    <g class="blade-r"><path d="M90 112 L132 8 Q144 54 116 116Z" fill="#c9d6e6"/><path d="M131 26 L108 98" stroke="#fff" stroke-width="5"/></g>
+    <g class="blade-l"><path d="M110 112 L68 8 Q56 54 84 116Z" fill="#eaf1fa"/><path d="M69 28 L90 100" stroke="#fff" stroke-width="5"/></g>
+    <ellipse cx="100" cy="158" rx="42" ry="30" fill="#ff4b4b"/>
+    <path d="M84 118 L70 126 M116 118 L130 126" stroke-width="26"/><path d="M84 118 L70 126 M116 118 L130 126" stroke="#ff4b4b" stroke-width="13"/>
+    <circle cx="58" cy="138" r="31" fill="#ff4b4b"/><circle cx="142" cy="138" r="31" fill="#ff4b4b"/>
+    <circle cx="58" cy="138" r="20" fill="#ffe3dc" stroke="none"/><circle cx="142" cy="138" r="20" fill="#ffe3dc" stroke="none"/>
+    <circle cx="100" cy="106" r="9" fill="#ffd21f" stroke-width="5"/>
+    ${face(m, { lx: 58, rx: 142, y: 138, r: 19, my: 161 })}`),
+  drill: m => {
+    const unplugged = m === 'off' || m === 'sad';
+    return svg(`
+    <rect x="152" y="138" width="40" height="48" rx="8" fill="#fff"/>
+    ${unplugged ? `<path d="M165 154 v14 M179 154 v14" stroke-width="6"/>` : ''}
+    <path d="${unplugged ? 'M70 178 C72 200 88 200 104 188' : 'M70 178 C76 206 112 202 116 180 S126 162 140 162'}" stroke-width="9"/>
+    <g transform="${unplugged ? 'translate(114 182) rotate(-24)' : 'translate(148 162)'}">${unplugged ? '<path d="M12 -6 h13 M12 6 h13" stroke-width="5"/>' : ''}<rect x="-12" y="-14" width="26" height="28" rx="7" fill="#8d8791" stroke-width="6"/></g>
+    <g ${unplugged ? '' : 'class="bit"'}><path d="M144 70 L184 73 L199 80 L184 87 L144 90Z" fill="#e6edf2" stroke-width="6"/><path d="M155 88 L163 73 M170 87 L178 74" stroke-width="5"/></g>
+    <path d="M96 118 h12 q6 14 -4 26 h-12Z" fill="#ff4b4b" stroke-width="6"/>
+    <path d="M50 112 H98 L92 168 H42Z" fill="#6b6570"/><path d="M58 134 h24 M56 148 h24" stroke-width="5"/>
+    <rect x="28" y="158" width="78" height="23" rx="9" fill="#ffd21f"/>
+    <path d="M124 52 L146 62 V98 L124 108Z" fill="#9c96a1"/>
+    <rect x="20" y="36" width="108" height="88" rx="28" fill="#ffd21f"/><path d="M36 58 Q42 47 58 47" stroke="#fff6c4" stroke-width="7"/>
+    ${face(m, { lx: 57, rx: 95, y: 76, r: 13, mx: 77, my: 97, look: 4 })}`);
+  },
+  bee: m => svg(`
+    <g class="wing"><ellipse cx="66" cy="42" rx="21" ry="38" transform="rotate(-30 66 42)" fill="#dff8ff" stroke-width="6"/><ellipse cx="98" cy="34" rx="20" ry="38" transform="rotate(-4 98 34)" fill="#f4fdff" stroke-width="6"/></g>
+    <path d="M36 102 L4 116 L36 128Z" fill="${INK}"/><path d="M78 162 v18 h8 M116 162 v18 h8"/>
+    <path d="M126 64 Q126 42 142 34 M148 72 Q156 52 174 50" stroke-width="6"/><circle cx="144" cy="32" r="7" fill="${INK}" stroke="none"/><circle cx="177" cy="49" r="7" fill="${INK}" stroke="none"/>
+    <ellipse cx="100" cy="112" rx="70" ry="54" fill="#ffb900"/>
+    <path d="M58 70 Q66 112 58 154 L43 142 Q48 112 43 82Z M88 60 Q97 112 88 164 L73 160 Q81 112 73 64Z" fill="${INK}" stroke="none"/>
+    <ellipse cx="100" cy="112" rx="70" ry="54"/>
+    ${m === 'dizzy'
+      ? [108, 146].map(x => `<circle cx="${x}" cy="102" r="17" fill="#fff" stroke-width="5"/><path d="M${x} 102 q5 -5 7 1 q0 8 -8 8 q-10 -1 -9 -10 q2 -10 12 -10" stroke-width="4"/>`).join('') + `<path d="M110 134 q6 -10 11 0 t11 0 t11 0" stroke-width="6"/>` +
+        `<g class="orbit">${[[84, 44], [124, 22], [166, 40]].map(([x, y]) => `<polygon points="${spikes(5, 16, 7, 0)}" transform="translate(${x} ${y})" fill="#a5f0ff" stroke-width="5"/>`).join('')}</g>`
+      : face(m, { lx: 109, rx: 147, y: 101, r: 14, mx: 128, my: 129, look: 4 })}`),
+  librarian: m => svg(`
+    <path d="M80 178 v15 h-13 M124 178 v15 h13"/>
+    <path d="M44 122 Q18 120 16 96 M160 122 Q184 120 186 96"/><circle cx="16" cy="92" r="10" fill="#e0567f"/><circle cx="186" cy="92" r="10" fill="#e0567f"/>
+    <rect x="42" y="36" width="120" height="146" rx="10" fill="#8f2450"/>
+    <path d="M54 160 H162 V174 H54 Q46 167 54 160Z" fill="#fff8e6" stroke-width="5"/><path d="M62 167 H156" stroke="#d9c7a6" stroke-width="3"/>
+    <path d="M52 36 H152 Q162 36 162 46 V160 H42 V46 Q42 36 52 36Z" fill="#e0567f"/>
+    <path d="M60 40 V157" stroke="#8f2450" stroke-width="5"/><path d="M146 146 h8 v-8 M146 64 h8 v8" stroke="#ffd21f" stroke-width="5"/>
+    <path d="M72 -2 L134 26" stroke-width="13"/><path d="M72 -2 L134 26" stroke="#ffd21f" stroke-width="5"/>
+    <circle cx="102" cy="14" r="18" fill="#cbbfd6"/><path d="M92 14 q10 -10 20 0" stroke-width="4"/>
+    <path d="M38 72 Q34 26 102 26 Q170 26 166 72 Q150 50 102 50 Q54 50 38 72Z" fill="#cbbfd6"/><path d="M80 36 q-14 2 -22 12 M124 36 q14 2 22 12" stroke-width="4"/>
+    <circle cx="80" cy="98" r="21" fill="#eafcff" stroke-width="6"/><circle cx="126" cy="98" r="21" fill="#eafcff" stroke-width="6"/>
+    ${face(m, { lx: 80, rx: 126, y: 98, r: 12, mx: 103, my: 133 })}
+    <g stroke-width="6"><circle cx="80" cy="98" r="21"/><circle cx="126" cy="98" r="21"/><path d="M101 95 h4"/></g>
+    ${m === 'scared' ? '<path d="M30 40 q-12 18 0 22 q12 -4 0 -22Z M178 34 q-12 18 0 22 q12 -4 0 -22Z" fill="#5cc8ff" stroke-width="4"/>' : ''}`),
+  box: () => svg(`
+    <path d="M28 70 L172 70 L164 178 L36 178Z" fill="var(--box)"/><path d="M146 70 L172 70 L164 178 L142 178Z" fill="var(--box-side)" stroke="none"/>
+    <path d="M28 70 L172 70 L164 178 L36 178Z"/><rect x="18" y="44" width="164" height="32" rx="8" fill="var(--box-lid)"/>
+    <path d="M100 42 Q60 -2 52 26 Q50 44 100 42 Q140 -2 148 26 Q150 44 100 42Z" fill="var(--box-bow)"/>
+    <path d="M82 112 Q82 94 100 94 Q119 94 119 111 Q119 122 100 130 V139" stroke-width="22"/><path d="M82 112 Q82 94 100 94 Q119 94 119 111 Q119 122 100 130 V139" stroke="#fff" stroke-width="10"/>
+    <circle cx="100" cy="160" r="8" fill="#fff" stroke-width="6"/>`),
+  star: m => svg(`<polygon points="${spikes(5, 94, 56, 104)}" fill="var(--you)" stroke-width="9"/>${face(m, { y: 98, r: 14, my: 124, lx: 80, rx: 120 })}`),
+  robot: m => svg(`
+    <path d="M100 48 V26"/><circle cx="100" cy="18" r="12" fill="var(--robo-light)"/>
+    <rect x="10" y="84" width="24" height="44" rx="8" fill="var(--robo-ears)"/><rect x="166" y="84" width="24" height="44" rx="8" fill="var(--robo-ears)"/>
+    <rect x="28" y="46" width="144" height="126" rx="30" fill="var(--bot-light)"/><path d="M48 66 Q56 58 72 58" stroke="var(--robo-screen)" stroke-width="8"/>
+    <rect x="46" y="68" width="108" height="84" rx="18" fill="var(--robo-screen)" stroke-width="5"/>
+    ${face(m, { y: 102, my: 128 })}<path d="M76 172 v16 M124 172 v16" stroke-width="14"/>`),
+  trophy: () => svg(`
+    <path d="M52 44 H20 Q18 98 66 102 M148 44 H180 Q182 98 134 102" stroke-width="20"/><path d="M52 44 H20 Q18 98 66 102 M148 44 H180 Q182 98 134 102" stroke="var(--gold-dark)" stroke-width="8"/>
+    <path d="M88 118 H112 V152 H88Z" fill="var(--gold-dark)"/><rect x="58" y="150" width="84" height="32" rx="7" fill="var(--trophy-base)"/>
+    <path d="M46 24 H154 Q156 126 100 128 Q44 126 46 24Z" fill="var(--gold)"/><path d="M64 40 Q64 84 82 104" stroke="#fff" stroke-width="9"/>
+    <polygon points="${spikes(5, 26, 12, 100)}" transform="translate(4 -32)" fill="#fff" stroke-width="5"/>`),
+  crown: () => svg(`<path d="M12 88 L4 24 L38 52 L60 6 L82 52 L116 24 L108 88Z" fill="var(--gold)" stroke-width="6"/><circle cx="60" cy="68" r="8" fill="var(--gem)" stroke-width="4"/><circle cx="32" cy="71" r="6" fill="var(--gem2)" stroke-width="4"/><circle cx="88" cy="71" r="6" fill="var(--gem2)" stroke-width="4"/>`, '0 0 120 94'),
+  cloud: () => svg(`<path d="M44 92 Q8 92 12 62 Q16 38 44 42 Q54 6 92 12 Q122 14 130 38 Q172 28 180 60 Q184 92 148 92Z" fill="var(--cloud)"/><path d="M40 60 Q42 52 52 54 M70 38 Q78 26 92 28" stroke="var(--cloud-shine)"/>`, '0 0 192 98')
+};
+
+/* ==================== SAVED STATS (localStorage) ==================== */
+const KEY = 'rps-showdown';
+const FRESH = { wins: 0, losses: 0, streak: 0, best: 0, muted: false, game: 'rock' };
+let stats = { ...FRESH };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  for (const k in FRESH) if (typeof saved[k] === typeof FRESH[k]) stats[k] = saved[k];
+} catch { /* nothing saved yet, or storage is switched off */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch {} };
+const rate = () => { const t = stats.wins + stats.losses; return t ? Math.round(stats.wins / t * 100) : null; };
+function showStats() {
+  const r = rate();
+  $('sWins').textContent = stats.wins; $('sLosses').textContent = stats.losses; $('sBest').textContent = stats.best;
+  $('sRate').textContent = r === null ? '–' : r + '%';
+  $('sBar').style.width = (r || 0) + '%';
+  $('mute').textContent = stats.muted ? 'Sound: off' : 'Sound: on';
+}
+
+/* ==================== SOUND ==================== */
+let audio;
+function note(freq, at = 0, len = .15, type = 'square', vol = .1, slideTo) {
+  if (stats.muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+const SOUND = {
+  pick:  () => note(500, 0, .12, 'square', .08, 900),
+  beat:  i => { note(260 + i * 70, 0, .16); note(80, 0, .2, 'sine', .3, 40); },
+  shoot: () => { note(780, 0, .35); note(1170, 0, .35, 'square', .06); },
+  hit:   () => { note(170, 0, .3, 'sawtooth', .16, 40); note(90, 0, .35, 'sine', .35, 30); },
+  drill: () => { note(110, 0, .75, 'sawtooth', .15, 420); note(116, 0, .75, 'square', .06, 440); },
+  bee:   () => [0, .12, .24, .36, .48].forEach((at, i) => note(i % 2 ? 250 : 215, at, .15, 'sawtooth', .15, i % 2 ? 205 : 260)),
+  librarian: () => { note(950, 0, .13, 'sine', .4, 90); note(420, .14, .6, 'sawtooth', .1, 45); },   // POP, then the drill powers down
+  good:  () => [523, 659, 784].forEach((f, i) => note(f, i * .09, .18)),
+  bad:   () => [330, 262].forEach((f, i) => note(f, i * .16, .22, 'triangle', .2)),
+  tie:   () => [440, 440].forEach((f, i) => note(f, i * .13, .1, 'triangle', .2)),
+  win:   () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => { const at = [0, .13, .26, .39, .6, .8, .93, 1.06][i]; note(f, at, i === 7 ? .8 : .2, 'square', .09); note(f / 2, at, .25, 'triangle', .14); }),
+  lose:  () => [311, 294, 277, 247].forEach((f, i) => note(f, i * .36, i === 3 ? 1.2 : .32, 'sawtooth', .1, i === 3 ? 190 : f * .97))
+};
+
+/* ==================== CONFETTI AND RAIN ==================== */
+const cv = $('fx'), cx = cv.getContext('2d');
+let bits = [], mode = null, running = false, modeStart = 0, last = 0;
+function sizeCanvas() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', sizeCanvas); sizeCanvas();
+const rnd = (a, b) => a + Math.random() * (b - a);
+function confetti(x, y, n, angle = -90, spread = 180, power = 15) {
+  if (calm) n = Math.ceil(n / 6);
+  for (let i = 0; i < n; i++) {
+    const a = (angle + rnd(-spread, spread) / 2) * Math.PI / 180, p = power * rnd(.35, 1);
+    bits.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p, s: rnd(8, 17), r: rnd(0, 7), vr: rnd(-.22, .22), f: rnd(0, 7), c: game.confetti[i % game.confetti.length], shape: i % 4 });
+  }
+  startFx();
+}
+function startFx() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+function setMode(m) { mode = m; modeStart = performance.now(); bits = []; if (m) startFx(); }
+function tick(now) {
+  const k = Math.min((now - last) / 16.7, 3); last = now;
+  const W = innerWidth, H = innerHeight, age = now - modeStart;
+  cx.clearRect(0, 0, W, H);
+  if (mode === 'win' && age < 9000 && Math.random() < (calm ? .1 : .75) * k)
+    bits.push({ x: rnd(0, W), y: -20, vx: rnd(-1, 1), vy: rnd(1, 4), s: rnd(8, 17), r: 0, vr: rnd(-.2, .2), f: rnd(0, 7), c: game.confetti[Math.random() * game.confetti.length | 0], shape: Math.random() * 4 | 0 });
+  if (mode === 'lose' && !calm) for (let i = 0; i < 3; i++)
+    bits.push({ rain: 1, x: rnd(-60, W + 160), y: -30, vx: -2.2, vy: rnd(13, 19), end: rnd(H * .76, H) });
+  for (const b of bits) {
+    b.x += b.vx * k; b.y += b.vy * k;
+    if (b.rain) {
+      cx.strokeStyle = `rgba(${game.rain},.6)`; cx.lineWidth = 3; cx.lineCap = 'round'; cx.beginPath();
+      cx.moveTo(b.x, b.y); cx.lineTo(b.x - b.vx * 1.4, b.y - b.vy * 1.4); cx.stroke();
+      if (b.y > b.end) { b.rain = 0; b.splash = 1; b.vx = b.vy = 0; }
+    } else if (b.splash) {
+      b.splash -= .06 * k; const q = 1 - b.splash;
+      cx.strokeStyle = `rgba(${game.rain},${Math.max(b.splash, 0) * .7})`; cx.lineWidth = 2; cx.beginPath();
+      cx.ellipse(b.x, b.y, 3 + q * 15, 1 + q * 5, 0, 0, 7); cx.stroke();
+      if (b.splash <= 0) b.dead = 1;
+    } else {
+      b.vy += .28 * k; b.vx *= 1 - .015 * k; if (b.vy > 4.5) b.vy += (4.5 - b.vy) * .08 * k;
+      b.r += b.vr * k; b.f += .16 * k;
+      cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.scale(1, Math.cos(b.f)); cx.fillStyle = b.c;
+      if (b.shape === 0) { cx.beginPath(); cx.arc(0, 0, b.s * .45, 0, 7); cx.fill(); }
+      else if (b.shape === 1) { cx.beginPath(); for (let i = 0; i < 10; i++) { const d = i % 2 ? b.s * .32 : b.s * .75, a = i * Math.PI / 5; cx.lineTo(Math.cos(a) * d, Math.sin(a) * d); } cx.fill(); }
+      else cx.fillRect(-b.s / 2, -b.s / 3.4, b.s, b.s / 1.7);
+      cx.restore();
+      if (b.y > H + 40) b.dead = 1;
+    }
+  }
+  bits = bits.filter(b => !b.dead);
+  if (bits.length || (mode === 'win' && age < 9000) || (mode === 'lose' && !calm)) requestAnimationFrame(tick);
+  else { running = false; cx.clearRect(0, 0, W, H); }
+}
+
+/* ==================== THE GAME ==================== */
+let score, round, busy;
+const sides = { you: $('youSide'), bot: $('botSide') };
+
+function setFighter(who, kind, mood = 'ready', move = 'idle') {
+  sides[who].className = 'side ' + who; sides[who].style.zIndex = '';
+  sides[who].firstElementChild.innerHTML =
+    `<div class="shadow"></div><div class="body"><div class="${move} ${who === 'bot' && game.mirror && kind !== 'box' ? 'mirror' : ''}" style="--tilt:${who === 'you' ? 8 : -8}deg">${ART[kind](mood)}</div></div>`;
+}
+const body = who => sides[who].querySelector('.body');
+
+function ribbon(big, small, cls = '') {
+  const r = $('ribbon'); r.className = cls; void r.offsetWidth;
+  r.innerHTML = `<strong class="comic">${big}</strong><span>${small}</span>`; r.classList.add('flip');
+}
+function burst(html, colour, small) {
+  $('boom').innerHTML = `<div class="burst ${small ? 'small' : ''}">${svg(`<polygon points="${spikes(14, 98, 70)}" fill="${colour}"/>`)}<b class="comic">${html}</b></div>`;
+}
+function showScore() {
+  for (const who of ['you', 'bot']) {
+    const box = $(who + 'Pips');
+    box.setAttribute('aria-label', `${score[who]} of ${ROUNDS_TO_WIN} round wins`);
+    if (!box.children.length) box.innerHTML = Array(ROUNDS_TO_WIN).fill(`<svg class="pip" viewBox="0 0 200 200"><polygon points="${spikes(5, 92, 44, 104)}"/></svg>`).join('');
+    [...box.children].forEach((p, i) => p.classList.toggle('on', i < score[who]));
+  }
+  $('roundLabel').textContent = `Round ${round} · Best of 3`;
+}
+function lock(on) {
+  busy = on;
+  document.querySelectorAll('.pick').forEach(b => { b.setAttribute('aria-disabled', on); if (!on) b.classList.remove('chosen'); });
+  $('swap').setAttribute('aria-disabled', on);
+}
+
+async function play(kind) {
+  if (busy) return;
+  lock(true);
+  document.querySelector(`.pick[data-kind=${kind}]`).classList.add('chosen');
+  SOUND.pick();
+  const robo = KINDS[Math.floor(Math.random() * 3)];   // Robo's choice is totally fair!
+
+  // 3... 2... 1... SHOOT!
+  $('arena').classList.add('fast');
+  ribbon('Get ready!', `You picked ${MOVES[kind].noun}`);
+  for (let i = 0; i < 3; i++) {
+    setFighter('you', 'box', '', 'hop'); setFighter('bot', 'box', '', 'hop');
+    const word = MOVES[KINDS[i]].name;
+    burst(`<span class="num">${3 - i}</span><span class="word"${word.length > 8 ? ' style="zoom:.85"' : ''}>${word}</span>`, `var(--${KINDS[i]})`);
+    SOUND.beat(i);
+    await sleep(COUNTDOWN_SPEED);
+  }
+  burst('<span class="word" style="font-size:1.9em">Shoot!</span>', 'var(--shoot)'); SOUND.shoot();
+  setFighter('you', kind, 'ready', 'pop'); setFighter('bot', robo, 'ready', 'pop');
+  await sleep(750);
+  $('boom').innerHTML = ''; $('arena').classList.remove('fast');
+
+  if (kind === robo) {
+    await bump();
+    SOUND.tie();
+    ribbon("It's a tie!", `You both picked ${MOVES[kind].noun}. Pick again!`, 'tie');
+    await sleep(500); lock(false); return;
+  }
+
+  const winner = MOVES[kind].beats === robo ? 'you' : 'bot';
+  const [w, l] = winner === 'you' ? [kind, robo] : [robo, kind];
+  await clash(winner, w, l);
+
+  score[winner]++; showScore();
+  const how = MOVES[w].how;
+  if (winner === 'you') {
+    ribbon('You win the round!', how, 'you'); SOUND.good();
+    const b = sides.you.getBoundingClientRect(); confetti(b.left + b.width / 2, b.top + b.height / 2, 45, -90, 200, 13);
+  } else { ribbon('Robo wins the round!', how, 'bot'); SOUND.bad(); }
+
+  if (score[winner] === ROUNDS_TO_WIN) {
+    const won = winner === 'you';
+    stats[won ? 'wins' : 'losses']++;
+    stats.streak = won ? stats.streak + 1 : 0;
+    stats.best = Math.max(stats.best, stats.streak);
+    save(); showStats();
+    await sleep(1700);
+    finale(won, kind);
+    return;
+  }
+  await sleep(1100);
+  round++; showScore();
+  $('ribbon').lastElementChild.textContent = how + ` Now pick for round ${round}.`;
+  lock(false);
+}
+
+const go = (el, frames, ms, opts = {}) => el.animate(frames, { duration: calm ? 1 : ms, easing: 'ease-in-out', fill: 'forwards', ...opts });
+
+async function bump() {
+  const gap = sides.bot.getBoundingClientRect().width * .3;
+  for (const [who, d] of [['you', 1], ['bot', -1]])
+    go(body(who), [{ transform: 'none' }, { transform: `translateX(${-d * gap * .3}px)`, offset: .3 }, { transform: `translateX(${d * gap}px) rotate(${d * 9}deg)`, offset: .55 }, { transform: 'none' }], 650);
+  await sleep(350); burst('<span class="word">BONK!</span>', 'var(--pill)', true); SOUND.hit();
+  await sleep(600); $('boom').innerHTML = '';
+}
+
+// Winner attacks loser, with a different move for each fighter
+async function clash(who, w, l) {
+  const other = who === 'you' ? 'bot' : 'you', dir = who === 'you' ? 1 : -1;
+  const d = dir * sides.you.getBoundingClientRect().width;
+  sides[who].style.zIndex = 5;
+  const moves = {
+    rock: [{ transform: 'none' }, { transform: 'scale(1.15,.8)', offset: .15 }, { transform: `translate(${d * .6}px,-70%) rotate(${dir * 200}deg)`, offset: .36 }, { transform: `translate(${d}px,-22%) rotate(${dir * 360}deg) scale(1.15)`, offset: .5 }, { transform: `translate(${d}px,-22%) rotate(${dir * 360}deg)`, offset: .66 }, { transform: `rotate(${dir * 360}deg)` }],
+    paper: [{ transform: 'none' }, { transform: `translateX(${-dir * 12}%) rotate(${-dir * 14}deg)`, offset: .18 }, { transform: `translate(${d}px,0) scale(1.35)`, offset: .45 }, { transform: `translate(${d}px,0) scale(1.1,1.3) rotate(9deg)`, offset: .58 }, { transform: `translate(${d}px,0) scale(1.35) rotate(-9deg)`, offset: .72 }, { transform: 'none' }],
+    scissors: [{ transform: 'none' }, { transform: `translateX(${-dir * 15}%)`, offset: .18 }, { transform: `translate(${d * .8}px,0) rotate(${dir * 90}deg)`, offset: .42 }, { transform: `translate(${d * 1.12}px,0) rotate(${dir * 90}deg)`, offset: .58 }, { transform: 'none' }],
+    // The drill charges in, shaking like mad
+    drill: [{ transform: 'none' }, { transform: `translateX(${-dir * 14}%) rotate(${-dir * 8}deg)`, offset: .2 }, { transform: `translate(${d * .5}px,0)`, offset: .44 },
+      ...[.5, .56, .62, .68, .74].map((offset, i) => ({ transform: `translate(${d * .5}px,${i % 2 ? 4 : -4}%) rotate(${i % 2 ? 4 : -4}deg)`, offset })), { transform: 'none' }],
+    // The bee zooms in big loops
+    bee: [{ transform: 'none' }, { transform: `translate(${d * .25}px,-38%) rotate(${-dir * 18}deg)`, offset: .16 }, { transform: `translate(${d * .5}px,14%) rotate(${dir * 18}deg)`, offset: .32 }, { transform: `translate(${d * .72}px,-30%) rotate(${dir * 10}deg) scale(1.2)`, offset: .47 }, { transform: `translate(${d * .6}px,0) scale(1.25)`, offset: .6 }, { transform: `translate(${d * .74}px,-24%) scale(1.2)`, offset: .74 }, { transform: 'none' }],
+    // The librarian marches over, grabs the plug and yanks it
+    librarian: [{ transform: 'none' }, { transform: `translate(${d * .3}px,-12%) rotate(${dir * 6}deg)`, offset: .16 }, { transform: `translate(${d * .56}px,0) rotate(${dir * 10}deg)`, offset: .32 }, { transform: `translate(${d * .54}px,0) rotate(${-dir * 6}deg)`, offset: .39 }, { transform: `translate(${d * .56}px,0) rotate(${dir * 8}deg)`, offset: .45 }, { transform: `translate(${d * .3}px,-6%) rotate(${-dir * 26}deg)`, offset: .58 }, { transform: 'none' }]
+  };
+  go(body(who), moves[w], 1200);
+  await sleep(560);
+
+  // Impact!
+  (SOUND[w] || SOUND.hit)();
+  burst(`<span class="word">${MOVES[w].sound}</span>`, `var(--${who})`, true);
+  const boom = $('boom').firstElementChild; boom.style.translate = `${d * .5}px -28%`;
+  if (!calm) $('arena').animate([{ transform: 'none' }, { transform: 'translate(-9px,6px)' }, { transform: 'translate(8px,-6px)' }, { transform: 'translate(-5px,3px)' }, { transform: 'none' }], 300);
+  setFighter(other, l, MOVES[l].beaten, l === 'librarian' ? 'shiver' : '');
+  const hurt = body(other);
+  if (l === 'scissors') go(hurt, [{ transform: 'none' }, { transform: 'scale(1.35,.3)', offset: .3 }, { transform: 'scale(1.2,.5)' }], 500);
+  if (l === 'rock') go(hurt, [{ transform: 'none' }, { transform: 'scale(.55) rotate(-25deg)' }, { transform: 'scale(.7) rotate(14deg)' }], 650);
+  if (l === 'bee') go(hurt, [{ transform: 'none' }, { transform: `translateY(-14%) rotate(${dir * 720}deg) scale(.8)`, offset: .7 }, { transform: `rotate(${dir * 1080 + 10}deg)` }], 1100, { easing: 'ease-out' });
+  if (l === 'drill') go(hurt, [{ transform: 'none' }, { transform: `translate(${-dir * 6}%,0) rotate(${-dir * 9}deg)`, offset: .3 }, { transform: `rotate(${dir * 12}deg) scale(1.03,.92)`, offset: .7 }, { transform: `rotate(${dir * 8}deg) scale(1,.95)` }], 700);
+  if (l === 'librarian') go(hurt, [{ transform: 'none' }, { transform: 'translateY(-26%) scale(.9,1.15)', offset: .35 }, { transform: `translateX(${dir * 12}%) rotate(${dir * 11}deg) scale(.88)` }], 600);
+  if (l === 'paper') {
+    // Snip the paper in half
+    const art = hurt.innerHTML;
+    hurt.innerHTML = [0, 1].map(i => `<div style="position:absolute;inset:0;clip-path:polygon(${i ? '-20% 47%,20% 53%,40% 47%,60% 53%,80% 47%,120% 53%,120% 120%,-20% 120%' : '-20% -20%,120% -20%,120% 53%,80% 47%,60% 53%,40% 47%,20% 53%,-20% 47%'})">${art}</div>`).join('');
+    go(hurt.children[0], [{ transform: 'none' }, { transform: 'translate(-9%,-9%) rotate(-13deg)' }], 420);
+    go(hurt.children[1], [{ transform: 'none' }, { transform: 'translate(7%,5%) rotate(7deg)' }], 420);
+  }
+  await sleep(700);
+  $('boom').innerHTML = '';
+  setFighter(who, w, 'happy');
+  let [top, left] = MOVES[w].crown || [-17, 27];
+  if (who === 'bot' && game.mirror) left = 54 - left;
+  sides[who].firstElementChild.insertAdjacentHTML('beforeend', `<div class="crown" style="top:${top}%;left:${left}%">${ART.crown()}</div>`);
+  sides[other].classList.add('lost-round');
+}
+
+/* ==================== BIG FINISH ==================== */
+function finale(won, kind) {
+  const f = $('finale'), text = won ? 'YOU WIN!' : 'YOU LOSE!';
+  const letters = [...text].map((c, i) => c === ' ' ? '&nbsp;' : `<span style="--i:${i};--r:${[-9, 7, -5, 0, 11, -8, 6, -12, 14][i]}deg">${c}</span>`).join('');
+  const r = rate();
+  f.className = won ? 'win' : 'lose';
+  f.innerHTML = `<div class="sky"></div><div class="show">
+    ${won ? '' : `<div class="cast"><div class="hero"><div class="cloud">${ART.cloud()}</div>${ART[kind]('sad')}</div><div class="prize">${ART.robot('happy')}</div></div>`}
+    <h2 class="comic" id="finaleTitle" aria-label="${text}"><span aria-hidden="true" style="display:contents">${letters}</span></h2>
+    ${won ? `<div class="cast"><div class="hero">${ART[kind]('happy')}</div><div class="prize">${ART.trophy()}</div></div>` : ''}
+    <div class="card"><b>${won ? 'You beat Robo' : 'Robo got you'} ${Math.max(score.you, score.bot)} to ${Math.min(score.you, score.bot)}!</b><br>
+      Win rate: ${r}%${won && stats.streak > 1 ? ` · ${stats.streak} wins in a row!` : ''}</div>
+    <button class="again comic" type="button">${won ? 'Play again!' : 'Rematch!'}</button></div>`;
+  f.hidden = false; $('game').inert = true;
+  const again = f.querySelector('.again');
+  again.onclick = () => { f.hidden = true; $('game').inert = false; setMode(null); SOUND.pick(); newMatch(); document.querySelector('.pick').focus({ preventScroll: true }); };
+  again.focus({ preventScroll: true });
+  setMode(won ? 'win' : 'lose');
+  if (won) {
+    SOUND.win();
+    const blast = () => { if (f.hidden) return; const p = Math.min(innerHeight / 30, 32); confetti(0, innerHeight, 80, -62, 45, p); confetti(innerWidth, innerHeight, 80, -118, 45, p); };
+    blast(); setTimeout(blast, 900); setTimeout(blast, 2000);
+  } else SOUND.lose();
+}
+
+function newMatch() {
+  score = { you: 0, bot: 0 }; round = 1;
+  setFighter('you', 'box'); setFighter('bot', 'box');
+  showScore(); lock(false);
+  ribbon('Pick your fighter!', 'First to win 2 rounds is the champion');
+}
+
+/* ==================== BUTTONS AND KEYS ==================== */
+function setGame(name) {
+  game = GAMES[name]; MOVES = game.moves; KINDS = Object.keys(MOVES); stats.game = name;
+  document.documentElement.dataset.game = name;
+  document.title = game.title + ' Showdown';
+  $('gameName').textContent = game.title;
+  const next = name === 'rock' ? 'drill' : 'rock';
+  $('swap').innerHTML = ART[next]('happy');
+  $('swap').title = 'Play ' + GAMES[next].title; $('swap').setAttribute('aria-label', 'Play ' + GAMES[next].title);
+  $('triangle').innerHTML = triangle();
+  $('triangle').setAttribute('aria-label', KINDS.map(k => MOVES[k].how).join(' '));
+  $('picks').innerHTML = KINDS.map(k => `<button class="pick" type="button" data-kind="${k}" style="--c:var(--${k})">
+  <span class="art">${ART[k]('ready')}</span><span class="label comic">${MOVES[k].name}</span><span class="hint">beats ${MOVES[k].beats}</span></button>`).join('');
+  newMatch();
+}
+$('swap').onclick = () => {
+  if (busy) return;
+  const b = $('swap').getBoundingClientRect(), root = document.documentElement.style;
+  root.setProperty('--sx', b.left + b.width / 2 + 'px'); root.setProperty('--sy', b.top + b.height / 2 + 'px');
+  const change = () => { setGame(stats.game === 'rock' ? 'drill' : 'rock'); save(); };
+  SOUND.shoot();
+  if (document.startViewTransition && !calm) document.startViewTransition(change).ready.catch(() => {}); else change();
+};
+$('picks').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) play(b.dataset.kind); });
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !$('finale').hidden || $('rules').open) return;
+  const k = KINDS.find(kind => kind[0] === e.key.toLowerCase());   // first letter of each fighter
+  if (k) play(k);
+});
+// The "what beats what" triangle: each arrow points from the winner to the loser
+function triangle() {
+  const fighter = (kind, x, y) => ART[kind]('ready').replace('<svg ', `<svg x="${x - 75}" y="${y - 75}" width="150" height="150" `) +
+    `<text x="${x}" y="${y + 106}" font-size="34">${MOVES[kind].name}</text>`;
+  const arrow = (kind, x1, y1, bx, by, x2, y2, lx, ly) => {
+    const line = `M${x1} ${y1} Q${bx} ${by} ${x2} ${y2}`, turn = Math.atan2(y2 - by, x2 - bx) * 180 / Math.PI;
+    const half = MOVES[kind].verb.length > 8 ? 82 : 62;
+    return `<path d="${line}" stroke-width="26"/><path d="M0 -25 L36 0 L0 25Z" transform="translate(${x2} ${y2}) rotate(${turn})" fill="var(--${kind})"/>
+      <path d="${line}" stroke="var(--${kind})" stroke-width="13"/>
+      <rect x="${lx - half}" y="${ly - 22}" width="${half * 2}" height="44" rx="22" fill="var(--pill)" stroke-width="5"/><text x="${lx}" y="${ly + 9}" font-size="26">${MOVES[kind].verb}</text>`;
+  };
+  const [top, right, left] = game.triangle;
+  return svg(
+    arrow(top, 392, 92, 474, 112, 488, 232, 462, 146) +
+    arrow(right, 398, 384, 300, 412, 214, 388, 300, 396) +
+    arrow(left, 112, 266, 122, 118, 196, 96, 138, 146) +
+    fighter(top, 300, 84) + fighter(left, 110, 356) + fighter(right, 490, 356), '0 0 600 474');
+}
+$('help').onclick = () => { $('rules').showModal(); SOUND.pick(); };
+$('rulesClose').onclick = () => $('rules').close();
+$('rules').onclick = e => {           // clicking outside the card closes it too
+  const b = $('rules').getBoundingClientRect();
+  if (e.target === $('rules') && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) $('rules').close();
+};
+$('mute').onclick = () => { stats.muted = !stats.muted; save(); showStats(); SOUND.pick(); };
+let sure;
+$('reset').onclick = () => {
+  const b = $('reset'); clearTimeout(sure);
+  if (b.dataset.sure) { stats = { ...FRESH, muted: stats.muted, game: stats.game }; save(); showStats(); b.textContent = 'Reset stats'; delete b.dataset.sure; return; }
+  b.dataset.sure = 1; b.textContent = 'Click again to erase';
+  sure = setTimeout(() => { b.textContent = 'Reset stats'; delete b.dataset.sure; }, 3000);
+};
+
+// Rock is the little picture in the browser tab (icons can't see the page's colours, so fill in the ink)
+$('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(ART.rock('ready')
+  .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('0 0 200 200', '0 3 202 202').replaceAll('var(--ink)', '#1d1140'));
+
+$('youFace').innerHTML = ART.star('ready'); $('botFace').innerHTML = ART.robot('ready');
+showStats(); setGame(GAMES[stats.game] ? stats.game : 'rock');
+})();
+</script>
+</body>
+</html>
